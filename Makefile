@@ -1,5 +1,4 @@
 # Compiler and Tools
-CXX = /opt/homebrew/opt/llvm/bin/clang++
 EMCC = em++
 
 # Extract version from package.json
@@ -9,11 +8,19 @@ VERSION := $(shell node -p "require('./js/package.json').version" 2>/dev/null ||
 CXXFLAGS = -std=c++20 -Wall -Wextra -pedantic -O3 -march=native -mtune=native -DVERSION=\"$(VERSION)\"
 #CXXFLAGS = -std=c++20 -Wall -Wextra -pedantic -O0 -fsanitize=address,undefined -march=native
 #CXXFLAGS = -std=c++20 -Wall -Wextra -pedantic -O0 -g 
-CXXFLAGS += -isysroot $(shell xcrun --show-sdk-path)
-CXXFLAGS += -fopenmp -I/opt/homebrew/opt/llvm/include
+CXXFLAGS += -fopenmp
 DEPFLAGS = -MMD -MF $(@:.o=.d)
+LDLIBS += -lz
 
-LDFLAGS = -fopenmp -L/opt/homebrew/opt/llvm/lib -L/opt/homebrew/opt/llvm/lib/c++ -Wl,-rpath,/opt/homebrew/opt/llvm/lib/c++ -lz -lc++
+ifeq ($(shell uname -s),Darwin)
+LLVM_PREFIX ?= /opt/homebrew/opt/llvm
+ifeq ($(origin CXX),default)
+CXX = $(LLVM_PREFIX)/bin/clang++
+endif
+CXXFLAGS += -isysroot $(shell xcrun --show-sdk-path) -I$(LLVM_PREFIX)/include
+LDFLAGS += -L$(LLVM_PREFIX)/lib -L$(LLVM_PREFIX)/lib/c++ -Wl,-rpath,$(LLVM_PREFIX)/lib/c++
+LDLIBS += -lc++
+endif
 
 # Emscripten Flags for WASM
 # Include your new bridging funcs in EXPORTED_FUNCTIONS:
@@ -69,14 +76,20 @@ node_modules:
 	@(test ! -d ./js/node_modules && cd js && npm i && cd ..) || :
 	@(test ! -d ./scripts/node_modules && cd scripts && npm i && cd ..) || :
 
+# Use the bundled WASM for parity checks. Install JS dependencies with npm ci --prefix js.
+.PHONY: test test-streaming
+test: rainsum link test-streaming
+	node js/test.mjs
+	./scripts/verify.sh
+
 # Streaming-vs-single-call equivalence test (see src/streaming-test.cpp)
 test-streaming: | ${BUILDDIR}
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $(BUILDDIR)/streaming-test src/streaming-test.cpp
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $(BUILDDIR)/streaming-test src/streaming-test.cpp $(LDLIBS)
 	$(BUILDDIR)/streaming-test
 
 # Build Executable (C++ native)
 rainsum: $(OBJS) | ${BUILDDIR}
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $(BUILDDIR)/$@ $^
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $(BUILDDIR)/$@ $^ $(LDLIBS)
 
 # Compile Object Files
 $(OBJDIR)/%.o: src/%.cpp | ${OBJDIR}

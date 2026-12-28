@@ -92,21 +92,26 @@ The codebase includes:
 
 ## Usage Options
 
+Both CLIs in this checkout default to **Rainbow, 256 bits** in digest mode.
+If you relied on the previous `jsrsum` default, pass `-a rainbow2` to
+reproduce those digests. When saving checksums, record the algorithm, width,
+seed and release alongside the digest.
+
 ### JavaScript (WASM) Channel
 
 1. **Node.js Library**
-   Install:
-   ```bash
-   npm i @dosyago/rainsum@latest
-   ```
-   Usage:
+   From the repository root, use the bundled WebAssembly module in a Node.js ES module.
    ```js
-   import { rainbowHash, rainstormHash } from '@dosyago/rainsum';
+   import { rainbowHash, rainbow2Hash, rainstormHash } from './js/lib/api.mjs';
 
    const seed = 0x0;
    const hash = await rainbowHash(256, seed, 'Hello there!');
-   const intendedCryptoHash = await rainstormHash(512, seed, Buffer.from('Hello there!'));
+   const hash2 = await rainbow2Hash(256, seed, 'Hello there!');
+   const storm = await rainstormHash(512, seed, Buffer.from('Hello there!'));
    ```
+
+   For the published package, run `npm i @dosyago/rainsum@latest` and import from
+   `@dosyago/rainsum`. Check that your installed version exports the functions you need.
 
 2. **Global Binary via NPM**
    ```bash
@@ -128,7 +133,7 @@ The codebase includes:
    ```
 
 2. **Use as a library or CLI**:
-   - Link `rainstorm.o` or `rainbow.o` into your project, or include `tool.h` and source files from `./src/`.
+   - Link `rainbow.o`, `rainbow2.o` or `rainstorm.o` into your project, or include `tool.h` and source files from `./src/`.
    - Use the `rainsum` CLI directly:
      ```bash
      rainsum file.txt
@@ -136,7 +141,7 @@ The codebase includes:
      rainsum --help
      ```
 
-`jsrsum` (via NPM + WASM) mirrors the CLI/API of `rainsum` but runs slower.
+For matching digests, use the same release, input bytes, algorithm, width and decimal seed with both tools.
 
 ---
 
@@ -144,15 +149,34 @@ The codebase includes:
 
 - `rainsum` CLI tool and associated `.o` object files (C++)
 - WASM binary
-- JS CLI tool (`jsrsum`) with an ES Module API exporting `rainbowHash` and `rainstormHash`
+- JS CLI tool (`jsrsum`) with an ES module API exporting `rainbowHash`, `rainbow2Hash` and `rainstormHash`
 - Scripts:
   - `./scripts/bench.mjs`: Benchmark JS WASM vs C++
-  - `./scripts/verify.mjs`: Verify correctness
+  - `./scripts/verify.sh`: Check both CLIs against published test vectors
   - Other utility scripts
 
 ---
 
 ## Building
+
+For a native build, use a C++20 compiler with OpenMP and zlib. On Linux the
+Makefile uses the system C++ compiler. On macOS it defaults to Homebrew LLVM
+under `/opt/homebrew/opt/llvm`. Override `LLVM_PREFIX` for a different location.
+
+```bash
+make rainsum link
+./rainsum -a rainbow2 -s 128 README.md
+```
+
+To run the native and JavaScript tests with the bundled WebAssembly build,
+install Node.js and npm, then run these commands from the repository root.
+
+```bash
+npm ci --prefix js
+make test
+```
+
+To rebuild WebAssembly too, activate Emscripten first. `make clean` removes the bundled WASM files and installed Node modules.
 
 ```bash
 make clean && make
@@ -206,6 +230,7 @@ Runs 2 and 3 show similar results, consistently demonstrating that the native C+
 └─ src/
    ├─ common.h
    ├─ rainbow.cpp
+   ├─ rainbow2.cpp
    ├─ rainstorm.cpp
    ├─ rainsum.cpp
    ├─ tool.h
@@ -322,11 +347,11 @@ Apache-2.0 © 2023 - 2024 Cris & DOSAYGO Corporation. With improvements &copy; F
 
 ## 1. Introduction
 
-Rainsum is a CLI tool for hashing input data using Rainbow or Rainstorm. It supports two primary modes:
+Rainsum hashes input data using Rainbow, Rainbow 2 or Rainstorm. The native CLI supports two primary hashing modes.
 - **Digest Mode:** Produces a fixed-length hexadecimal output.
 - **Stream Mode:** Iteratively feeds the hash back into itself to produce a variable-length stream of binary output.
 
-A JavaScript WASM version (`jsrsum`) offers similar functionality at reduced speed.
+The JavaScript/WASM CLI (`jsrsum`) also supports digest mode. Use native `rainsum` for binary stream output.
 
 ## 2. Basic Usage
 
@@ -341,12 +366,12 @@ If no `INFILE` is provided, input is read from standard input.
 ### 2.2 Options
 
 - `-m, --mode [digest|stream]`: Default `digest`.
-- `-a, --algorithm [bow|storm]`: Choose `rainbow` (`bow`) or `rainstorm` (`storm`). Default `storm`.
-- `-s, --size [64-256|64-512]`: Hash size in bits. Default `256`. Rainbow supports 64,128,256. Rainstorm supports 64,128,256,512.
+- `-a, --algorithm NAME` selects `rainbow` (default), `rainbow2` or `rainstorm`.
+- `-s, --size BITS` selects the digest width. The default is 256 bits. Only Rainstorm supports 512 bits.
 - `-o, --output-file FILE`: Write output to `FILE`.
 - `-t, --test-vectors`: Run test vectors.
 - `-l, --output-length HASHES`: For stream mode, number of iterations.
-- `--seed VALUE`: Sets the seed (64-bit number or string). A string seed is hashed by Rainstorm to produce a 64-bit seed.
+- `--seed VALUE` sets the seed. Digest mode defaults to zero.
 - `-h, --help`: Show help.
 - `-v, --version`: Print version.
 
@@ -357,29 +382,41 @@ If no `INFILE` is provided, input is read from standard input.
 Produces a single, fixed-size hash in hex. For example:
 
 ```bash
-rainsum -m digest -a storm -s 256 -o output.txt input.txt
+rainsum -m digest -a rainstorm -s 256 -o output.txt input.txt
 ```
 
 ### 3.2 Stream Mode
 
-Generates a stream of hashes by repeatedly feeding the previous hash into the function. Specify iterations with `-l`. Example:
+Native `rainsum` repeatedly hashes the previous result. Specify the number of iterations with `-l`.
+The output includes a space, the input filename (or `stdin`) and a newline after the binary data.
 
 ```bash
-rainsum -m stream -a storm -s 512 -l 1000000 -o output.txt input.txt
+rainsum -m stream -a rainstorm -s 512 -l 1000000 -o output.bin input.txt
 ```
 
 ## 4. Hash Algorithms and Sizes
 
-- `bow` (Rainbow): 64, 128, 256 bits
-- `storm` (Rainstorm): 64, 128, 256, 512 bits
+| Algorithm | Native shorthand | Digest widths in bits |
+| --- | --- | --- |
+| `rainbow` | `bow` | 64, 128, 256 |
+| `rainbow2` | `bow2` | 64, 128, 256 |
+| `rainstorm` | `storm` | 64, 128, 256, 512 |
 
 ## 5. Test Vectors
 
-Use `-t, --test-vectors` to verify correctness against known inputs.
+Use `-t` or `--test-vectors` to print seven standard messages at the requested width.
+The JavaScript CLI also checks the seed-zero outputs against [the shared vectors](js/test-vectors.json)
+and exits with a nonzero status on a mismatch.
+
+```bash
+./rainsum -t -a rainbow2 -s 64
+node js/rainsum.mjs -t -a rainbow2 -s 64
+```
 
 ## 6. Seed Values
 
-Use `--seed` to set a custom seed. String seeds are hashed to a 64-bit value.
+Use an unsigned 64-bit decimal value such as `--seed 42` for portable results.
+The two CLIs retain their different legacy conversions for text seeds.
 
 ## 7. Help and Version Information
 
@@ -388,11 +425,11 @@ Use `--seed` to set a custom seed. String seeds are hashed to a 64-bit value.
 
 ## 8. Compilation
 
-A modern C++17 compiler is required. Run `make` to build. Ensure necessary build tools (like `xcode-select` on macOS) are installed. On macOS you should use `./scripts/build.sh` to ensure that path to the correct compiler and SDK is accurate, modify that script if needed for your system.
+See [Building](#building) for native, WebAssembly and test commands.
 
 ## 9. Conclusion
 
-Rainsum provides flexible hashing through Rainbow or Rainstorm. Experiment freely and enjoy the convenience of multiple modes and sizes.
+For reproducible digests, specify the algorithm and size explicitly.
 
 ---
 
@@ -404,7 +441,10 @@ The hash definitions may evolve. Changes that affect outputs will be indicated b
 
 ## Test Vectors
 
-Refer to `--test-vectors` and `results/` for known outputs and verification.
+Run `make test` to check streaming equivalence, WASM and both CLIs. The shared
+fixture covers seven messages across all ten algorithm and width combinations.
+Use `python3 scripts/update-vectors.py` only when intentionally updating the
+published outputs from the native build. Review the diff before committing.
 
 ## Building and Installing
 

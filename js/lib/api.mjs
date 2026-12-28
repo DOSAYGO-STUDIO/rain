@@ -75,166 +75,56 @@ export async function testVectors() {
   }
 }
 
-export async function rainstormHash(hashSize, seed, input) {
+async function hashBytes(algorithm, hashSize, seed, input) {
+  if (![64, 128, 256].includes(hashSize) && !(algorithm === 'rainstorm' && hashSize === 512)) {
+    throw new Error(`Unsupported hash size for ${algorithm}: ${hashSize}`);
+  }
+  const hashSeed = BigInt(seed);
   if (!rain.loaded) {
     await loadRain();
   }
-  const { stringToUTF8, lengthBytesUTF8 } = rain;
-  const { malloc: _malloc, free: _free } = rain.wasmExports;
 
+  const { malloc, free } = rain.wasmExports;
+  const hash = rain[`${algorithm}Hash${hashSize}`];
   const hashLength = hashSize / 8;
-  const hashPtr = _malloc(hashLength);
-
-  let inputPtr;
-  let inputLength;
-
-  if (typeof input === "string") {
-    inputLength = lengthBytesUTF8(input);
-    inputPtr = _malloc(inputLength);
-    stringToUTF8(input, inputPtr, inputLength + 1);
-  } else {
-    inputLength = input.length;
-    inputPtr = _malloc(inputLength);
-    rain.HEAPU8.set(input, inputPtr);
+  const isString = typeof input === 'string';
+  const inputLength = isString ? rain.lengthBytesUTF8(input) : input.length;
+  // stringToUTF8 writes a trailing NUL. Only the payload belongs in the hash.
+  const capacity = isString ? inputLength + 1 : Math.max(1, inputLength);
+  if (!Number.isSafeInteger(inputLength) || inputLength < 0 || capacity >= 2 ** 32) {
+    throw new RangeError('Invalid WASM hash input length');
   }
+  const inputPtr = malloc(capacity);
+  if (!inputPtr) throw new Error('Failed to allocate WASM hash input');
 
-  // Select the appropriate hash function based on hashSize
-  let hashFunc;
-  switch (hashSize) {
-    case 64:
-      hashFunc = rain.rainstormHash64;
-      break;
-    case 128:
-      hashFunc = rain.rainstormHash128;
-      break;
-    case 256:
-      hashFunc = rain.rainstormHash256;
-      break;
-    case 512:
-      hashFunc = rain.rainstormHash512;
-      break;
-    default:
-      throw new Error(`Unsupported hash size for rainstorm: ${hashSize}`);
+  let hashPtr;
+  try {
+    hashPtr = malloc(hashLength);
+    if (!hashPtr) throw new Error('Failed to allocate WASM hash output');
+    if (isString) {
+      rain.stringToUTF8(input, inputPtr, capacity);
+    } else {
+      rain.HEAPU8.set(input, inputPtr);
+    }
+    hash(inputPtr, inputLength, hashSeed, hashPtr);
+    const bytes = rain.HEAPU8.subarray(hashPtr, hashPtr + hashLength);
+    return Array.from(bytes, x => x.toString(16).padStart(2, '0')).join('');
+  } finally {
+    if (hashPtr) free(hashPtr);
+    free(inputPtr);
   }
+}
 
-  // Call the WASM hash function
-  hashFunc(inputPtr, inputLength, BigInt(seed), hashPtr);
-
-  // Retrieve the hash from WASM memory
-  const hash = new Uint8Array(rain.HEAPU8.buffer, hashPtr, hashLength);
-  const hashHex = Array.from(hash).map(x => x.toString(16).padStart(2, '0')).join('');
-
-  // Free allocated memory
-  _free(hashPtr);
-  _free(inputPtr);
-
-  return hashHex;
+export async function rainstormHash(hashSize, seed, input) {
+  return hashBytes('rainstorm', hashSize, seed, input);
 }
 
 export async function rainbowHash(hashSize, seed, input) {
-  if (!rain.loaded) {
-    await loadRain();
-  }
-  const { stringToUTF8, lengthBytesUTF8 } = rain;
-  const { malloc: _malloc, free: _free } = rain.wasmExports;
-
-  const hashLength = hashSize / 8;
-  const hashPtr = _malloc(hashLength);
-
-  let inputPtr;
-  let inputLength;
-
-  if (typeof input === "string") {
-    inputLength = lengthBytesUTF8(input);
-    inputPtr = _malloc(inputLength);
-    stringToUTF8(input, inputPtr, inputLength + 1);
-  } else {
-    inputLength = input.length;
-    inputPtr = _malloc(inputLength);
-    rain.HEAPU8.set(input, inputPtr);
-  }
-
-  // Select the appropriate hash function based on hashSize
-  let hashFunc;
-  switch (hashSize) {
-    case 64:
-      hashFunc = rain._rainbowHash64;
-      break;
-    case 128:
-      hashFunc = rain._rainbowHash128;
-      break;
-    case 256:
-      hashFunc = rain._rainbowHash256;
-      break;
-    default:
-      throw new Error(`Unsupported hash size for rainbow: ${hashSize}`);
-  }
-
-  // Call the WASM hash function
-  hashFunc(inputPtr, inputLength, BigInt(seed), hashPtr);
-
-  // Retrieve the hash from WASM memory
-  const hash = new Uint8Array(rain.HEAPU8.buffer, hashPtr, hashLength);
-  const hashHex = Array.from(hash).map(x => x.toString(16).padStart(2, '0')).join('');
-
-  // Free allocated memory
-  _free(hashPtr);
-  _free(inputPtr);
-
-  return hashHex;
+  return hashBytes('rainbow', hashSize, seed, input);
 }
 
 export async function rainbow2Hash(hashSize, seed, input) {
-  if (!rain.loaded) {
-    await loadRain();
-  }
-  const { stringToUTF8, lengthBytesUTF8 } = rain;
-  const { malloc: _malloc, free: _free } = rain.wasmExports;
-
-  const hashLength = hashSize / 8;
-  const hashPtr = _malloc(hashLength);
-
-  let inputPtr;
-  let inputLength;
-
-  if (typeof input === "string") {
-    inputLength = lengthBytesUTF8(input);
-    inputPtr = _malloc(inputLength);
-    stringToUTF8(input, inputPtr, inputLength + 1);
-  } else {
-    inputLength = input.length;
-    inputPtr = _malloc(inputLength);
-    rain.HEAPU8.set(input, inputPtr);
-  }
-
-  // Select the appropriate hash function based on hashSize
-  let hashFunc;
-  switch (hashSize) {
-    case 64:
-      hashFunc = rain.rainbow2Hash64;
-      break;
-    case 128:
-      hashFunc = rain.rainbow2Hash128;
-      break;
-    case 256:
-      hashFunc = rain.rainbow2Hash256;
-      break;
-    default:
-      throw new Error(`Unsupported hash size for rainbow2: ${hashSize}`);
-  }
-
-  // Call the WASM hash function
-  hashFunc(inputPtr, inputLength, BigInt(seed), hashPtr);
-
-  // Retrieve the hash from WASM memory
-  const hash = new Uint8Array(rain.HEAPU8.buffer, hashPtr, hashLength);
-  const hashHex = Array.from(hash).map(x => x.toString(16).padStart(2, '0')).join('');
-
-  // Free allocated memory
-  _free(hashPtr);
-  _free(inputPtr);
-
-  return hashHex;
+  return hashBytes('rainbow2', hashSize, seed, input);
 }
 
 export async function getFileHeaderInfo(buffer) {

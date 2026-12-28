@@ -1,6 +1,6 @@
 // streaming-test — proves HashState streaming equals the single-call
-// templates, for both hashes, every size, many seeds/lengths/chunkings,
-// and anchors rainbow-256/rainstorm-256 seed-0 against two published
+// templates, for all three hashes, every size, many seeds/lengths/chunkings,
+// and anchors each 256-bit variant at seed 0 against two published
 // vectors so the test cannot drift along with the implementation.
 //
 // Build and run: make test-streaming
@@ -94,7 +94,7 @@ static void rs256(const void* p, size_t n, seed_t s, void* o) { rainstorm::rains
 static void rs512(const void* p, size_t n, seed_t s, void* o) { rainstorm::rainstorm<512, false>(p, n, s, o); }
 
 int main() {
-  // published vectors (verification/vectors.txt), through the STREAMING path
+  // published vectors (js/test-vectors.json), through the STREAMING path
   anchor("rainbow",   "", "91fc76841e1431f6d58871e4c981fb37e3c0ac0f9f141c3e99b78f46c727c454");
   anchor("rainbow2",  "", "343286cc43eb2661e66f0226777cc0d64a820c89258990e6945db30ed44e4787");
   anchor("rainstorm", "", "bf6aa062a4c6ccf8b69697494100743f24da78e0e0140af278f3156772734b49");
@@ -136,6 +136,6 @@ int main() {
     printf("streaming-test: %d FAILURE(S) out of %d cases\n", failures, cases);
     return 1;
   }
-  printf("streaming-test: all %d cases match the single-call templates (plus 4 published vectors)\n", cases);
+  printf("streaming-test: all %d cases match the single-call templates (plus 6 published vectors)\n", cases);
   return 0;
 }

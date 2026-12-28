@@ -14,7 +14,7 @@
 int main(int argc, char** argv) {
     try {
         // Initialize cxxopts with program name and description
-        cxxopts::Options options("rainsum", "Calculate a Rainbow or Rainstorm hash, or perform puzzle-based block encryption/decryption, or stream encryption/decryption.");
+        cxxopts::Options options("rainsum", "Calculate a Rainbow, Rainbow 2 or Rainstorm hash, or perform puzzle-based block encryption/decryption, or stream encryption/decryption.");
 
         // Define command-line options (unchanged)
         options.add_options()
@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
                 cxxopts::value<std::string>()->default_value("digest"))
             ("a,algorithm", "Specify the hash algorithm to use (rainbow, rainbow2, rainstorm)",
                 cxxopts::value<std::string>()->default_value("rainbow"))
-            ("s,size", "Specify the size of the hash (e.g., 64, 128, 256, 512)",
+            ("s,size", "Digest bits: 64, 128, 256 or 512 (Rainstorm only for 512)",
                 cxxopts::value<uint32_t>()->default_value("256"))
             ("block-size", "Block size in bytes for puzzle-based encryption (1-255)",
                 cxxopts::value<uint16_t>()->default_value("17"))
@@ -148,7 +148,7 @@ int main(int argc, char** argv) {
 
         // Validate Hash Size based on Algorithm
         if (algot == HashAlgorithm::Rainbow || algot == HashAlgorithm::Rainbow2) {
-            if (hash_size == 512) {
+            if (hash_size == 512 && mode != Mode::Digest && mode != Mode::Stream) {
                 hash_size = 256;
             }
             if (hash_size != 64 && hash_size != 128 && hash_size != 256) {

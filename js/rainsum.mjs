@@ -17,35 +17,7 @@ import {
   verifyHMAC
 } from './lib/api.mjs';
 
-const testVectors = {
-  rainstorm: [
-    [ "bf6aa062a4c6ccf8b69697494100743f24da78e0e0140af278f3156772734b49", "" ],
-    [ "a3eeff6dbbf8213dd3b3b00a7ad813a76dc20f9c8ddb4424ee906bca3616e7b9", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" ],
-    [ "2343e4baabecf8be423ab643fcdfa113e14bf75e7a5f8a6a37f02a260282ac45", "The quick brown fox jumps over the lazy dog" ],
-    [ "336f151a152a50930cf47ac8a787f55bc37e711945cc1845ec1aa4c4fdb257d4", "The quick brown fox jumps over the lazy cog" ],
-    [ "638cce058cae9895f61c5c03a6d75e8c56a8d4a138a01d6bf60038d076e12177", "The quick brown fox jumps over the lazy dog." ],
-    [ "3ca3ed36a2503b5908d5deb596951a57b7dad37fc7d2dda756c91124acafdfd1", "After the rainstorm comes the rainbow." ],
-    [ "3cb0c1d4fd07567910057bf9a884651da54ae2117619b3c143e96870032eb5e3", "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" ],
-  ],
-  rainbow: [
-    [ "91fc76841e1431f6d58871e4c981fb37e3c0ac0f9f141c3e99b78f46c727c454", "" ],
-    [ "5440efa52854703021a894a61ad25690515347014a9723880ed86854ecf2247f", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" ],
-    [ "9c72cf9f50d0f3145ad0f45cf97c09afa6f7555562358dc15c4f4bb14cf2aa85", "The quick brown fox jumps over the lazy dog" ],
-    [ "d75f220dc093a669b235ae713a8ce0f7ff33a8c40357bd66f89e885d7fbcb1c9", "The quick brown fox jumps over the lazy cog" ],
-    [ "6af5f348167fe18ca480b952e4ce7ed05de4bc25bdfd68a2929b7025ad784280", "The quick brown fox jumps over the lazy dog." ],
-    [ "c43f32b0730fefc3a97acfbed163c649744e5a167c681bd561da15d2385425cf", "After the rainstorm comes the rainbow." ],
-    [ "49b4f0ad1df0e644296592dfa55d4ad6243e746b6ffe4ece343c41102a2c7507", "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" ],
-  ],
-  rainbow2: [
-    [ "343286cc43eb2661e66f0226777cc0d64a820c89258990e6945db30ed44e4787", "" ],
-    [ "b9daeca49b5b6dfabf81f8143d88b77c084f7089026bd9af981b8eb51de1fb98", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" ],
-    [ "fd3ffb7c54a739ab1365546ee03566bac46cf9a8276225a715675c3261620973", "The quick brown fox jumps over the lazy dog" ],
-    [ "fbb7abb8ad626d2c8b724535822414c2ccf03acb0543c105ddff5cecfd4a2b43", "The quick brown fox jumps over the lazy cog" ],
-    [ "9738e58fa0048d5ffefbedc66e8c3cc864615e581f7c4cbfa2896a84f546beed", "The quick brown fox jumps over the lazy dog." ],
-    [ "ed050d3c1966f3a76e7af04331d789c80d88619d587f2dad6daef48f6b038ee7", "After the rainstorm comes the rainbow." ],
-    [ "b9efd7ab02297c9425702d5e15360ee647af68511c393db3d7462dd0b4f9bf41", "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" ],
-  ]
-};
+const hashes = { rainbow: rainbowHash, rainbow2: rainbow2Hash, rainstorm: rainstormHash };
 
 const argv = yargs(hideBin(process.argv))
   .usage('Usage: $0 [options] [file]')
@@ -60,12 +32,12 @@ const argv = yargs(hideBin(process.argv))
     alias: 'a',
     description: 'Specify the hash algorithm to use (rainbow, rainbow2, or rainstorm)',
     type: 'string',
-    choices: ['rainbow', 'rainbow2', 'rainstorm'],
-    default: 'rainbow2',
+    choices: Object.keys(hashes),
+    default: 'rainbow',
   })
   .option('size', {
     alias: 's',
-    description: 'Specify the size of the hash in bits (e.g., 64, 128, 256)',
+    description: 'Digest bits: 64, 128, 256 or 512 (Rainstorm only for 512)',
     type: 'number',
     default: 256,
   })
@@ -162,36 +134,27 @@ if ( argv.mode.match(/enc|dec/g) ) {
   }
 }
 
-/**
- * Hashes a buffer and writes the result to the output stream.
- * @param {string} mode - The hashing mode ('digest' or 'stream').
- * @param {string} algorithm - The hashing algorithm ('bow' or 'storm').
- * @param {BigInt} seed - The seed value.
- * @param {Buffer} buffer - The input buffer.
- * @param {fs.WriteStream} outputStream - The output stream.
- * @param {number} hashSize - The size of the hash in bits.
- * @param {string} inputName - The name of the input file.
- */
-async function hashBuffer(mode, algorithm, seed, buffer, outputStream, hashSize, inputName) {
-  try {
-    let hash;
-    if (algorithm.endsWith('storm')) {
-      hash = await rainstormHash(hashSize, seed, buffer);
-    } else if (algorithm === 'rainbow2' || algorithm.endsWith('bow2')) {
-      hash = await rainbow2Hash(hashSize, seed, buffer);
-    } else if (algorithm.endsWith('bow')) {
-      hash = await rainbowHash(hashSize, seed, buffer);
+// Load the published vectors only when requested. For custom seeds we can
+// print the standard messages, but only seed zero has reference digests.
+async function printTestVectors(algorithm, size, seed) {
+  const file = new URL('./test-vectors.json', import.meta.url);
+  const { vectors } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const rows = vectors.filter(v => v.algorithm === algorithm && v.bits === size);
+  if (!rows.length) throw new Error(`No test vectors for ${algorithm}-${size}`);
+  for (const row of rows) {
+    const hash = await hashes[algorithm](size, seed, Buffer.from(row.message));
+    console.log(`${hash} ${JSON.stringify(row.message)}`);
+    if (seed === BigInt(row.seed) && hash !== row.hex) {
+      console.error(`Mismatch for ${algorithm}-${size} ${JSON.stringify(row.message)}: expected ${row.hex}, got ${hash}`);
+      process.exitCode = 1;
     }
-    outputStream.write(`${hash} ${inputName}\n`);
-  } catch (e) {
-    console.log('error', e, e.stack);
   }
 }
 
 /**
  * Handles hashing, info retrieval, encryption, or decryption based on the mode.
  * @param {string} mode - The mode ('digest', 'stream', 'info', 'stream-enc', 'block-enc', or 'dec').
- * @param {string} algorithm - The hashing algorithm ('bow' or 'storm').
+ * @param {string} algorithm - The hashing algorithm (rainbow, rainbow2 or rainstorm).
  * @param {BigInt} seed - The seed value.
  * @param {string} inputPath - The input file path.
  * @param {string} outputPath - The output file path.
@@ -403,10 +366,10 @@ async function handleMode(mode, algorithm, seed, inputPath, outputPath, size, ar
       }
     }
     else {
-      // Handle hashing modes (digest, stream)
-      const outputStream = fs.createWriteStream(outputPath, { flags: 'a' });
-      outputStream.on('error', err => err.code == "EPIPE" && process.abort());
-      await hashBuffer(mode, algorithm, seed, buffer, outputStream, size, inputName);
+      const hash = await hashes[algorithm](size, seed, buffer);
+      const line = `${hash} ${inputName}\n`;
+      if (outputPath === '/dev/stdout') process.stdout.write(line);
+      else fs.appendFileSync(outputPath, line);
     }
   } catch (e) {
     console.error('Error:', e);
@@ -420,26 +383,15 @@ async function handleMode(mode, algorithm, seed, inputPath, outputPath, size, ar
  */
 async function main() {
   try {
-    const algorithm = (argv.algorithm || 'rainstorm').toLowerCase();
-
-    if (argv['test-vectors']) {
-      // Handle test vectors
-      const hashFun = (algorithm === 'rainbow2' || algorithm.endsWith('bow2')) ? rainbow2Hash :
-                      algorithm.endsWith('bow') ? rainbowHash : rainstormHash;
-      for (const [expectedHash, message] of testVectors[algorithm]) {
-        const hash = await hashFun(256, BigInt(0), Buffer.from(message));
-        let comment = '';
-        if (hash !== expectedHash) {
-          comment = "MISMATCH!";
-          console.error(`Expected: ${expectedHash}, but got: ${hash}`);
-        }
-        console.log(`${hash} "${message}" ${comment}`);
+    const { mode, algorithm, size } = argv;
+    if (mode === 'digest' || mode === 'stream') {
+      const sizes = algorithm === 'rainstorm' ? [64, 128, 256, 512] : [64, 128, 256];
+      if (!sizes.includes(size)) {
+        console.error(`Invalid size for ${algorithm}. Choose ${sizes.join(', ')} bits.`);
+        process.exitCode = 1;
+        return;
       }
-      return;
     }
-
-    const mode = argv.mode || 'digest';
-    const size = argv.size || 256;
     const seedInput = argv.seed;
     let seed;
 
@@ -461,6 +413,10 @@ async function main() {
       }
     }
 
+    if (argv['test-vectors']) {
+      await printTestVectors(algorithm, size, seed);
+      return;
+    }
     argv.seed = seed;
 
     if ( argv.mode.includes('enc') ) {

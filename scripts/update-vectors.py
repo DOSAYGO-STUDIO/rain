@@ -9,11 +9,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     vectors = []
-    for algorithm, sizes in [('rainbow', (64,128,256)), ('rainstorm', (64,128,256,512))]:
+    for algorithm, sizes in [('rainbow', (64, 128, 256)),
+                             ('rainbow2', (64, 128, 256)),
+                             ('rainstorm', (64, 128, 256, 512))]:
         for bits in sizes:
             output = subprocess.check_output([str(ROOT/'rainsum'), '--test-vectors',
                                               '-a', algorithm, '-s', str(bits)], text=True)
-            for line in output.splitlines():
+            lines = output.splitlines()
+            if len(lines) != 7:
+                raise ValueError(f'Expected seven test messages for {algorithm}-{bits}')
+            for line in lines:
                 digest, message = line.split(' ', 1)
                 assert re.fullmatch('[0-9a-f]{'+str(bits//4)+'}', digest)
                 vectors.append(dict(algorithm=algorithm,bits=bits,seed='0',
@@ -25,7 +30,7 @@ def main():
     for digest, encoded in re.findall(r'\[\s*"([0-9a-f]+)",\s*("[^"\n]*")\s*\]',section):
         replacements[digest] = storm[json.loads(encoded)]
     assert len(replacements)==7
-    for name in ('js/lib/api.mjs','js/rainsum.mjs','docs/app.js','src/streaming-test.cpp'):
+    for name in ('js/lib/api.mjs','docs/app.js','src/streaming-test.cpp'):
         path=ROOT/name; text=path.read_text()
         for old,new in replacements.items(): text=text.replace(old,new)
         path.write_text(text)
