@@ -149,6 +149,153 @@
       "hex": "49b4f0ad1df0e644296592dfa55d4ad6243e746b6ffe4ece343c41102a2c7507"
     },
     {
+      "algorithm": "rainbow2",
+      "bits": 64,
+      "seed": "0",
+      "message": "",
+      "hex": "4b59479ac9826246"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 64,
+      "seed": "0",
+      "message": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+      "hex": "ad8f317573c7c359"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 64,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy dog",
+      "hex": "1df97358a667f7d0"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 64,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy cog",
+      "hex": "010cf7cb3ef97a88"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 64,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy dog.",
+      "hex": "22bd2223b97da574"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 64,
+      "seed": "0",
+      "message": "After the rainstorm comes the rainbow.",
+      "hex": "9763da0813fa4274"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 64,
+      "seed": "0",
+      "message": "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+      "hex": "e1dca9e98d1545fd"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 128,
+      "seed": "0",
+      "message": "",
+      "hex": "0c0ff5e8d2e01117c142d997faefe371"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 128,
+      "seed": "0",
+      "message": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+      "hex": "eba16bb1bc724d63b7532092b54c2d22"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 128,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy dog",
+      "hex": "16e7e7706dda37a272fc7caa1a5e8acd"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 128,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy cog",
+      "hex": "12d2fc2f61962caf054046c1b444a7ce"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 128,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy dog.",
+      "hex": "6f8584c325227790811c778068fdedc8"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 128,
+      "seed": "0",
+      "message": "After the rainstorm comes the rainbow.",
+      "hex": "fd615647478c5240e23fdae19022d1e9"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 128,
+      "seed": "0",
+      "message": "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+      "hex": "ae184a5dd9def32aaa1d61ea34288863"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 256,
+      "seed": "0",
+      "message": "",
+      "hex": "343286cc43eb2661e66f0226777cc0d64a820c89258990e6945db30ed44e4787"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 256,
+      "seed": "0",
+      "message": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+      "hex": "b9daeca49b5b6dfabf81f8143d88b77c084f7089026bd9af981b8eb51de1fb98"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 256,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy dog",
+      "hex": "fd3ffb7c54a739ab1365546ee03566bac46cf9a8276225a715675c3261620973"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 256,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy cog",
+      "hex": "fbb7abb8ad626d2c8b724535822414c2ccf03acb0543c105ddff5cecfd4a2b43"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 256,
+      "seed": "0",
+      "message": "The quick brown fox jumps over the lazy dog.",
+      "hex": "9738e58fa0048d5ffefbedc66e8c3cc864615e581f7c4cbfa2896a84f546beed"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 256,
+      "seed": "0",
+      "message": "After the rainstorm comes the rainbow.",
+      "hex": "ed050d3c1966f3a76e7af04331d789c80d88619d587f2dad6daef48f6b038ee7"
+    },
+    {
+      "algorithm": "rainbow2",
+      "bits": 256,
+      "seed": "0",
+      "message": "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+      "hex": "b9efd7ab02297c9425702d5e15360ee647af68511c393db3d7462dd0b4f9bf41"
+    },
+    {
       "algorithm": "rainstorm",
       "bits": 64,
       "seed": "0",

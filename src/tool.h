@@ -204,7 +204,7 @@ std::string RandomConfig::entropyMode = "default"; // Default initialization
   uint64_t hash_string_to_64_bit(const std::string& seed_str) {
     std::vector<char> buffer(seed_str.begin(), seed_str.end());
     std::vector<uint8_t> hash_output(8); // 64 bits = 8 bytes
-    // We'll use 64-bit rainstorm for string -> seed
+    // Preserve the native CLI's existing Rainbow string seed conversion.
     rainbow::rainbow<64, bswap>(buffer.data(), buffer.size(), 0, hash_output.data());
     uint64_t seed = 0;
     std::memcpy(&seed, hash_output.data(), 8);
@@ -375,18 +375,11 @@ std::string RandomConfig::entropyMode = "default"; // Default initialization
     return in;
   }
 
-// Stream retrieval (stdin vs file)
+// A child process may inherit a socket as stdin. Reopening /dev/stdin
+// fails on such descriptors and silently turns nonempty input into EOF.
   std::istream& getInputStream() {
-  #ifdef _WIN32
-    // On Windows, use std::cin
     return std::cin;
-  #else
-    // On Unix-based systems, use std::ifstream with /dev/stdin
-    static std::ifstream in("/dev/stdin");
-    return in;
-  #endif
   }
-
 
 // Convert string -> HashAlgorithm
   std::string hashAlgoToString(const HashAlgorithm& algo) {
@@ -775,19 +768,19 @@ void hashAnything(Mode mode, HashAlgorithm algot, const std::string& inpath,
 // usage
   void usage() {
     std::cout << "Usage: rainsum [OPTIONS] [INFILE]\n"
-              << "Calculate a Rainbow or Rainstorm hash.\n\n"
+              << "Calculate a Rainbow, Rainbow 2 or Rainstorm hash.\n\n"
               << "Options:\n"
               << "  -m, --mode [digest|stream]        Specifies the mode, where:\n"
               << "                                    digest mode (the default) gives a fixed length hash in hex,\n"
               << "                                    stream mode gives a variable length binary feedback output\n"
-              << "  -a, --algorithm [bow|storm]       Specify the hash algorithm to use. Default: storm\n"
-              << "  -s, --size [64-256|64-512]        Specify the bit size of the hash. Default: 256\n"
+              << "  -a, --algorithm NAME              rainbow (default), rainbow2 or rainstorm\n"
+              << "  -s, --size BITS                   64, 128, 256 (default) or 512 for rainstorm\n"
               << "  -o, --output-file FILE            Output file for the hash or stream\n"
               << "  -t, --test-vectors                Calculate the hash of the standard test vectors\n"
               << "  -l, --output-length HASHES        Set the output length in hash iterations (stream only)\n"
               << "  -v, --version                     Print out the version\n"
               << "  --seed                            Seed value (64-bit number or string). If string is used,\n"
-              << "                                    it is hashed with Rainstorm to a 64-bit number\n"
+              << "                                    it is hashed with Rainbow to a 64-bit number\n"
               << "  --mine-mode [chain|nonceInc|nonceRand]   Perform 'mining' tasks until prefix is matched\n"
               << "  --match-prefix <hexstring>               Hex prefix to match for mining tasks\n";
   }

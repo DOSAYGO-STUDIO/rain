@@ -6,3 +6,5 @@ trap 'rm -f -- "$actual"' EXIT
 ./scripts/vectors.sh > "$actual"
 diff -u verification/vectors.txt "$actual"
 echo "The native and JavaScript/WASM vectors match."
+
+node ./scripts/test-cli.mjs
